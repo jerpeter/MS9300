@@ -665,6 +665,21 @@ uint16_t GetEventListCacheAvailableIndex(void)
 ///----------------------------------------------------------------------------
 ///	Function Break
 ///----------------------------------------------------------------------------
+void ClearEventListCacheEntry(uint16_t eventNumber)
+{
+	for (uint16_t i = 1; i < EVENT_LIST_CACHE_ENTRIES_LIMIT; i++)
+	{
+		if (g_eventListCache[i].eventNumber == eventNumber)
+		{
+			memset(&g_eventListCache[i], 0, sizeof(EVENT_LIST_ENTRY_STRUCT));
+			break;
+		}
+	}
+}
+
+///----------------------------------------------------------------------------
+///	Function Break
+///----------------------------------------------------------------------------
 void ClearEventListCache(void)
 {
 	// Clear out the event list cache
@@ -1512,6 +1527,8 @@ void DeleteEventFileRecords(void)
 	sprintf((char*)g_spareBuffer, "%s %d %s", getLangText(REMOVED_TEXT), s_filesDeleted, getLangText(EVENTS_TEXT));
 	OverlayMessage(getLangText(DELETE_EVENTS_TEXT), (char*)g_spareBuffer, 3 * SOFT_SECS);
 
+	ClearEventListCache();
+
 	InitEventNumberCache();
 	InitSummaryListFile();
 }
@@ -1940,6 +1957,36 @@ void RemoveEventFile(uint16 eventNumber)
 			}
 		}
 	}
+
+	//-------------------------------------------------------------------------
+	// Remove compressed event header file (if it exists)
+	//-------------------------------------------------------------------------
+	sprintf(g_spareFileName, "%s%s %d-%d/%s%d.nsE", ER_DATA_PATH, EVTS_SUB_DIR, lowerBounds, upperBounds, EVT_FILE, eventNumber);
+
+	// Check if the Compressed Event data file is in the normal location
+	if ((f_stat((const TCHAR*)g_spareFileName, NULL)) == FR_OK)
+	{
+		// Delete the file and check if successful
+		if (f_unlink((const TCHAR*)g_spareFileName) != FR_OK)
+		{
+			sprintf((char*)g_spareBuffer, "%s %s", getLangText(UNABLE_TO_DELETE_TEXT), getLangText(EVENT_TEXT));
+			OverlayMessage(g_spareFileName, (char*)g_spareBuffer, 3 * SOFT_SECS);
+		}
+	}
+	else // Check if the Event data file is in the legacy location
+	{
+		sprintf(g_spareFileName, "%s%s%d.nsE", ER_DATA_PATH, EVT_FILE, eventNumber);
+
+		if ((f_stat((const TCHAR*)g_spareFileName, NULL)) == FR_OK)
+		{
+			// Delete the file and check if successful
+			if (f_unlink((const TCHAR*)g_spareFileName) != FR_OK)
+			{
+				sprintf((char*)g_spareBuffer, "%s %s", getLangText(UNABLE_TO_DELETE_TEXT), getLangText(EVENT_TEXT));
+				OverlayMessage(g_spareFileName, (char*)g_spareBuffer, 3 * SOFT_SECS);
+			}
+		}
+	}
 }
 
 ///----------------------------------------------------------------------------
@@ -1961,6 +2008,8 @@ void RemoveExcessEventsAboveCap(void)
 			g_eventNumberCache[currentEventIndex] = NO_EVENT_FILE;
 			g_eventNumberCacheOldestIndex++;
 			g_eventNumberCacheValidEntries--;
+
+			ClearEventListCacheEntry(currentEventIndex);
 		}
 
 		currentEventIndex++;

@@ -140,6 +140,7 @@ void SaveRemoteEventDownloadStreamToFile(uint16 eventNumber);
 
 uint8 CacheSerialNumberAndReturnIndex(char* serialNumberString);
 void CacheSummaryListEntryToEventList(uint8 entryType);
+void ClearEventListCacheEntry(uint16_t eventNumber);
 void ClearEventListCache(void);
 void GetEventListCacheEntry(uint16_t eventNumber, EVENT_LIST_ENTRY_STRUCT* entry);
 uint16_t GetEventListCacheAvailableIndex(void);
